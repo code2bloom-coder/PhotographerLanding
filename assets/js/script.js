@@ -299,7 +299,7 @@ function initClipBuilder() {
     }
     strip.replaceChildren(...frames);
 
-    if (newest) {
+    if (newest && strip.scrollWidth > strip.clientWidth) {
       const target = strip.children[chosen.indexOf(newest)];
       const delta = target.getBoundingClientRect().left - strip.getBoundingClientRect().left;
       strip.scrollBy({ left: delta - 20, behavior: 'smooth' });
@@ -442,6 +442,7 @@ function initDock() {
     entries.forEach((entry) => (entry.isIntersecting ? visible.add(entry.target) : visible.delete(entry.target)));
     dock.classList.toggle('is-hidden', visible.size > 0);
   });
+  observer.observe(document.querySelector('.hero-actions'));
   observer.observe(document.getElementById('contact'));
   observer.observe(document.querySelector('.footer'));
 }
