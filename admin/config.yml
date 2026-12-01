@@ -30,19 +30,12 @@ collections:
               - { label: "תמונה", name: "image", widget: "image", required: false }
               - { label: "וידאו קצר (mp4, בלי קול, עד 10MB)", name: "video", widget: "file", required: false }
 
-          - label: "קיר התמונות"
+          - label: "תמונות להשראה"
             name: "gallery"
             widget: "list"
-            hint: "כל עוד אין כאן תמונות, מוצגים איורים."
-            summary: "{{fields.category}} {{fields.caption}}"
+            hint: "כל עוד אין כאן תמונות, מוצגים ציורים עם הכיתוב 'בקרוב'."
+            summary: "{{fields.caption}}"
             fields:
-              - label: "קטגוריה"
-                name: "category"
-                widget: "select"
-                options:
-                  - { label: "בת מצווה", value: "batmitzvah" }
-                  - { label: "ילדים", value: "kids" }
-                  - { label: "שמחות ואירועים", value: "events" }
               - { label: "תמונה", name: "image", widget: "image" }
               - { label: "כיתוב קצר בכתב יד (לא חובה)", name: "caption", widget: "string", required: false }
 

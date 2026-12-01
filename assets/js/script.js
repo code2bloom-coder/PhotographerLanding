@@ -31,19 +31,17 @@ function art(name) {
   return svg;
 }
 
-/* כשאין עדיין תמונות אמיתיות, הקיר מציג איורים */
+/* כשאין עדיין תמונות אמיתיות, הקיר מציג ציורים */
 const WALL_PLACEHOLDERS = [
-  { category: 'batmitzvah', art: 'cake', bg: '#0F7F7A', caption: 'שתים עשרה נרות' },
-  { category: 'kids', art: 'lollipop', bg: '#BBA6F0', caption: 'מתוק כזה' },
-  { category: 'batmitzvah', art: 'flowers', bg: '#FFD3CB', caption: 'הזר שלה' },
-  { category: 'events', art: 'balloons', bg: '#BFE8D6', caption: 'עפים מרוב שמחה' },
-  { category: 'kids', art: 'balloons', bg: '#FFB524', caption: 'יום הולדת!' },
-  { category: 'batmitzvah', art: 'envelope', bg: '#F45D48', caption: 'ברכה מאמא' },
-  { category: 'events', art: 'gift', bg: '#FFF5EA', caption: 'הפתעה' },
-  { category: 'batmitzvah', art: 'camera', bg: '#BBA6F0', caption: 'תחייכי...' },
+  { art: 'bouquet', bg: '#EBD3C9' },
+  { art: 'camera', bg: '#DDD3E2' },
+  { art: 'candles', bg: '#3F6F6B' },
+  { art: 'bloom', bg: '#F0DFBC' },
+  { art: 'film', bg: '#D3DDCB' },
+  { art: 'envelope', bg: '#8E4A5E' },
+  { art: 'bloom', bg: '#D58F7A' },
+  { art: 'bouquet', bg: '#F7F0E6' },
 ];
-
-const CATEGORY_LABELS = { batmitzvah: 'בת מצווה', kids: 'ילדים', events: 'שמחות ואירועים' };
 
 document.addEventListener('DOMContentLoaded', () => {
   initTypeLinks();
@@ -108,38 +106,25 @@ function renderWall(gallery) {
   const photos = gallery.filter((item) => item && item.image);
   const items = photos.length ? photos : WALL_PLACEHOLDERS;
   const tilts = [-3, 2, -1.5, 3, 1.5, -2.5, 2.5, -1];
-  const tapes = ['#FFB524', '#BBA6F0', '#F45D48', '#BFE8D6'];
+  const tapes = ['#D9A441', '#A996BE', '#C0614A', '#A9BDA0'];
 
   wall.replaceChildren(...items.map((item, i) => {
-    const label = item.caption || CATEGORY_LABELS[item.category] || '';
+    const label = item.caption || '';
     let pic;
     if (item.image) {
       pic = el('button', { type: 'button', className: 'polaroid-pic' },
-        el('img', { src: item.image, alt: label || 'תמונה מהגלריה', loading: 'lazy' }));
-      pic.setAttribute('aria-label', `הגדלת תמונה: ${label}`);
+        el('img', { src: item.image, alt: label || 'צילום של עטי גלזר', loading: 'lazy' }));
+      pic.setAttribute('aria-label', `הגדלת תמונה ${label}`.trim());
     } else {
       pic = el('div', { className: 'polaroid-pic' }, art(item.art));
       pic.style.setProperty('--bg', item.bg);
     }
-    const figure = el('figure', { className: 'polaroid' }, pic, el('figcaption', { textContent: item.caption || (item.image ? '' : label) }));
-    figure.dataset.category = item.category || 'events';
+    const caption = item.image ? label : 'בקרוב';
+    const figure = el('figure', { className: 'polaroid' }, pic, el('figcaption', { textContent: caption }));
     figure.style.setProperty('--tilt', `${tilts[i % tilts.length]}deg`);
     figure.style.setProperty('--tape', tapes[i % tapes.length]);
     return figure;
   }));
-
-  const filters = [...document.querySelectorAll('.filter')];
-  filters.forEach((btn) => {
-    // קטגוריה ללא תמונות לא מוצגת
-    const key = btn.dataset.filter;
-    btn.hidden = key !== 'all' && !items.some((item) => item.category === key);
-    btn.addEventListener('click', () => {
-      filters.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-      wall.querySelectorAll('.polaroid').forEach((p) => {
-        p.hidden = key !== 'all' && p.dataset.category !== key;
-      });
-    });
-  });
 }
 
 /* מקבלת קישור יוטיוב / וימאו / קובץ וידאו */
@@ -227,11 +212,11 @@ function initMarquee() {
 /* ---------------- כפתור הצילום בראש הדף ---------------- */
 function initShutter() {
   const shots = [
-    { art: 'cake', bg: '#0F7F7A', caption: 'לפני שמכבים' },
-    { art: 'flowers', bg: '#FFD3CB', caption: 'איזה זר!' },
-    { art: 'balloons', bg: '#BFE8D6', caption: 'שמחה' },
-    { art: 'gift', bg: '#FFF5EA', caption: 'מה יש בפנים?' },
-    { art: 'lollipop', bg: '#BBA6F0', caption: 'מתוק' },
+    { art: 'bouquet', bg: '#EBD3C9', caption: 'איזה זר!' },
+    { art: 'candles', bg: '#3F6F6B', caption: 'אור' },
+    { art: 'bloom', bg: '#F0DFBC', caption: 'פורח' },
+    { art: 'envelope', bg: '#8E4A5E', caption: 'ברכה מאמא' },
+    { art: 'camera', bg: '#DDD3E2', caption: 'תחייכי...' },
   ];
   const snaps = document.getElementById('snaps');
   const flash = document.getElementById('flash');
@@ -275,7 +260,7 @@ function initClipBuilder() {
   const formType = document.querySelector('#contact-form [name="type"]');
   const nameField = document.getElementById('girl-name');
   const dateField = document.getElementById('girl-date');
-  const colors = ['#FFB524', '#FFD3CB', '#BFE8D6', '#BBA6F0'];
+  const colors = ['#E2B96A', '#E6BFB2', '#BCCDB4', '#BCAACD'];
   const chosen = []; // לפי סדר הבחירה, כמו בקליפ
 
   let vibeTouched = false;
@@ -293,12 +278,12 @@ function initClipBuilder() {
     }
     clipSummary = lines.join('\n');
     attachedText.textContent = clipSummary;
-    attached.hidden = !clipSummary || formType.value !== 'בת מצווה';
+    attached.hidden = !clipSummary || formType.value !== 'קליפ בת מצווה';
   };
 
   formType.addEventListener('change', updateSummary);
   send.addEventListener('click', () => {
-    updateSummary(); // סוג הצילום כבר עודכן ל"בת מצווה"
+    updateSummary(); // סוג הפנייה כבר עודכן ל"קליפ בת מצווה"
     if (!formDate.value) formDate.value = dateField.value.trim();
   });
 
@@ -394,11 +379,11 @@ function initContactForm() {
     const details = {
       'שם': value('name'),
       'טלפון': value('phone'),
-      'מה מצלמים': value('type'),
+      'במה מדובר': value('type'),
     };
     if (value('date')) details['תאריך'] = value('date');
     if (value('message')) details['הודעה'] = value('message');
-    if (clipSummary && value('type') === 'בת מצווה') details['הקליפ שנבנה באתר'] = clipSummary;
+    if (clipSummary && value('type') === 'קליפ בת מצווה') details['הקליפ שנבנה באתר'] = clipSummary;
 
     const payload = { access_key: ACCESS_KEY, subject, from_name: 'האתר של עטי גלזר', botcheck: field('botcheck').checked, ...details };
     if (value('email')) payload.email = value('email'); // כך "השב" במייל חוזר לשולחת
