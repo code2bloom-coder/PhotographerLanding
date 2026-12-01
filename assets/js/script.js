@@ -2,11 +2,12 @@
    עטי גלזר · התנהגות הדף
    ========================================================= */
 
-/* ההודעות מהטופס נשלחות למייל דרך FormSubmit (האתר סטטי ואין לו שרת משלו).
-   בשליחה הראשונה מגיע לתיבה מייל הפעלה, וצריך לאשר אותו פעם אחת */
+/* ההודעות מהטופס נשלחות למייל דרך Web3Forms (האתר סטטי ואין לו שרת משלו).
+   מפתח הגישה מיועד להופיע בקוד האתר ואינו סוד. הוא קובע לאיזה מייל ההודעות מגיעות */
 const EMAIL = '0527157876eti@gmail.com';
 const PHONE = '052-715-7876';
-const SEND_URL = `https://formsubmit.co/ajax/${EMAIL}`;
+const SEND_URL = 'https://api.web3forms.com/submit';
+const ACCESS_KEY = '7e4798fe-26a7-462d-bbd2-ef2518a77941';
 
 /* תקציר הקליפ שנבנה, מצורף להודעה */
 let clipSummary = '';
@@ -399,7 +400,7 @@ function initContactForm() {
     if (value('message')) details['הודעה'] = value('message');
     if (clipSummary && value('type') === 'בת מצווה') details['הקליפ שנבנה באתר'] = clipSummary;
 
-    const payload = { _subject: subject, _template: 'table', _honey: value('_honey'), ...details };
+    const payload = { access_key: ACCESS_KEY, subject, from_name: 'האתר של עטי גלזר', botcheck: field('botcheck').checked, ...details };
     if (value('email')) payload.email = value('email'); // כך "השב" במייל חוזר לשולחת
 
     error.textContent = '';
@@ -408,7 +409,7 @@ function initContactForm() {
     buttonLabel.textContent = 'שולחת...';
 
     const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), 15000);
+    const timer = setTimeout(() => abort.abort(), 25000);
     try {
       const res = await fetch(SEND_URL, {
         method: 'POST',
@@ -417,7 +418,7 @@ function initContactForm() {
         signal: abort.signal,
       });
       const answer = await res.json();
-      if (!res.ok || String(answer.success) !== 'true') throw new Error(answer.message || 'send failed');
+      if (!res.ok || answer.success !== true) throw new Error('send failed');
       form.reset();
       field('type').dispatchEvent(new Event('change')); // מסנכרן את תצוגת הקליפ המצורף
       success.hidden = false;
