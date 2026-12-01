@@ -53,7 +53,6 @@ document.addEventListener('DOMContentLoaded', () => {
   initContactForm();
   initLightbox();
   initDock();
-  initSourceProtection();
   document.getElementById('year').textContent = new Date().getFullYear();
 
   // התוכן הניתן לעריכה נטען בנפרד, כדי ששאר הדף לא יחכה לו
@@ -461,16 +460,4 @@ function initReveal() {
     });
   }, { threshold: 0.08 });
   items.forEach((n) => observer.observe(n));
-}
-
-/* ---------------- הרתעה בסיסית מהעתקה (לא אבטחה אמיתית) ---------------- */
-function initSourceProtection() {
-  document.addEventListener('contextmenu', (e) => e.preventDefault());
-  document.addEventListener('keydown', (e) => {
-    const key = e.key.toLowerCase();
-    if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['i', 'j', 'c'].includes(key)) || (e.ctrlKey && key === 'u')) {
-      e.preventDefault();
-    }
-  });
-  document.addEventListener('dragstart', (e) => { if (e.target.tagName === 'IMG') e.preventDefault(); });
 }
