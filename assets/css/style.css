@@ -268,7 +268,7 @@ section[id] { scroll-margin-top: 70px; }
 .services {
   display: grid; gap: 1.5rem;
   grid-template-columns: 1.15fr 1fr 1fr;
-  grid-template-areas: "main kids age" "main more more";
+  grid-template-areas: "main kids age" "main match more";
 }
 .svc { position: relative; padding: 2rem 1.75rem; border: var(--line); border-radius: 28px; display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; }
 .svc h3 { font-size: 3.1rem; }
@@ -292,18 +292,17 @@ section[id] { scroll-margin-top: 70px; }
 .deliverables span { display: block; font-size: .97rem; opacity: .85; line-height: 1.5; }
 .svc-kids { grid-area: kids; background: var(--sun); }
 .svc-age { grid-area: age; background: var(--lilac); }
-.svc-more { grid-area: more; background: var(--mint); display: grid; grid-template-columns: auto 1fr; column-gap: 1.75rem; align-content: center; align-items: center; }
-.svc-more .svc-art { grid-row: span 3; width: 160px; height: 160px; margin: 0; }
+.svc-match { grid-area: match; background: var(--blush); }
+.svc-more { grid-area: more; background: var(--mint); }
 .svc-link { margin-top: auto; padding-top: .6rem; font-weight: 800; text-decoration: underline; text-decoration-thickness: 2.5px; text-underline-offset: 5px; cursor: pointer; }
 .svc-link:hover { color: var(--berry); }
 
 @media (max-width: 980px) {
-  .services { grid-template-columns: 1fr 1fr; grid-template-areas: "main main" "kids age" "more more"; }
+  .services { grid-template-columns: 1fr 1fr; grid-template-areas: "main main" "kids age" "match more"; }
   .svc-main { width: 100%; max-width: 560px; justify-self: center; }
 }
 @media (max-width: 640px) {
-  .services { grid-template-columns: 1fr; grid-template-areas: "main" "kids" "age" "more"; }
-  .svc-more { display: flex; }
+  .services { grid-template-columns: 1fr; grid-template-areas: "main" "kids" "match" "age" "more"; }
 }
 
 /* ---------------- Clip builder ---------------- */
@@ -520,7 +519,16 @@ button.polaroid-pic { cursor: zoom-in; }
 .ticket :is(input, select, textarea):focus { outline: none; border-color: var(--berry); box-shadow: 0 0 0 3px var(--blush); }
 .ticket [aria-invalid="true"] { border-color: #C1121F; }
 .form-error { color: #C1121F; font-weight: 700; min-height: 1.2rem; font-size: .95rem; margin-block: -.4rem; }
-.mail-alt { background: none; border: 0; font: 600 .95rem var(--f-body); color: var(--ink); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.ticket-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: end; }
+.ticket input[dir="ltr"] { text-align: right; }
+.ticket button:disabled { opacity: .65; cursor: wait; }
+.ticket .hp { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; pointer-events: none; }
+.clip-attached { padding: .8rem 1rem; background: var(--mint); border: 2px dashed var(--ink); border-radius: 12px; }
+.clip-attached p { white-space: pre-line; font-size: .97rem; }
+.clip-attached a { font-weight: 700; font-size: .9rem; }
+.form-error a { color: inherit; }
+.form-success { padding: .9rem 1rem; text-align: center; font-weight: 700; background: var(--mint); border: var(--line); border-radius: 14px; }
+@media (max-width: 480px) { .ticket-row { grid-template-columns: 1fr; } }
 @media (max-width: 880px) { .contact-grid { grid-template-columns: 1fr; } }
 
 /* ---------------- Footer ---------------- */
@@ -540,7 +548,7 @@ button.polaroid-pic { cursor: zoom-in; }
   }
   .dock.is-hidden { translate: 0 160%; visibility: hidden; }
   .dock a { display: flex; align-items: center; justify-content: center; gap: .5rem; padding: .8rem; font-weight: 800; text-decoration: none; border: var(--line); border-radius: 999px; box-shadow: 0 8px 20px rgba(46,21,38,.3); }
-  .dock-wa { background: #25D366; }
+  .dock-msg { background: var(--sun); }
   .dock-call { background: var(--paper); }
   .footer { padding-bottom: 6rem; }
   .credit { justify-content: center; }

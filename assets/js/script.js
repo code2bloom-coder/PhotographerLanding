@@ -2,10 +2,14 @@
    עטי גלזר · התנהגות הדף
    ========================================================= */
 
-const WHATSAPP = '972527157876';
+/* ההודעות מהטופס נשלחות למייל דרך FormSubmit (האתר סטטי ואין לו שרת משלו).
+   בשליחה הראשונה מגיע לתיבה מייל הפעלה, וצריך לאשר אותו פעם אחת */
 const EMAIL = '0527157876eti@gmail.com';
+const PHONE = '052-715-7876';
+const SEND_URL = `https://formsubmit.co/ajax/${EMAIL}`;
 
-const waLink = (text) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
+/* תקציר הקליפ שנבנה, מצורף להודעה */
+let clipSummary = '';
 
 /* יוצרת אלמנט. טקסט מקובץ התוכן נכנס תמיד כטקסט ולא כ-HTML */
 function el(tag, props = {}, ...children) {
@@ -41,7 +45,7 @@ const WALL_PLACEHOLDERS = [
 const CATEGORY_LABELS = { batmitzvah: 'בת מצווה', kids: 'ילדים', events: 'שמחות ואירועים' };
 
 document.addEventListener('DOMContentLoaded', () => {
-  initWhatsAppLinks();
+  initTypeLinks();
   initHeader();
   initMarquee();
   initShutter();
@@ -178,12 +182,14 @@ function renderTestimonials(testimonials) {
   document.getElementById('testimonials').hidden = false;
 }
 
-/* ---------------- קישורי וואטסאפ ---------------- */
-function initWhatsAppLinks() {
-  document.querySelectorAll('[data-wa]').forEach((a) => {
-    a.href = waLink(a.dataset.wa);
-    a.target = '_blank';
-    a.rel = 'noopener';
+/* ---------------- קישורים לטופס: בוחרים מראש את סוג הצילום ---------------- */
+function initTypeLinks() {
+  const select = document.querySelector('#contact-form [name="type"]');
+  document.querySelectorAll('a[data-type]').forEach((a) => {
+    a.addEventListener('click', () => {
+      select.value = a.dataset.type;
+      select.dispatchEvent(new Event('change'));
+    });
   });
 }
 
@@ -262,21 +268,38 @@ function initClipBuilder() {
   const strip = document.getElementById('film-strip');
   const counter = document.getElementById('film-count');
   const send = document.getElementById('clip-send');
+  const attached = document.getElementById('clip-attached');
+  const attachedText = document.getElementById('clip-attached-text');
+  const formDate = document.querySelector('#contact-form [name="date"]');
+  const formType = document.querySelector('#contact-form [name="type"]');
   const nameField = document.getElementById('girl-name');
   const dateField = document.getElementById('girl-date');
   const colors = ['#FFB524', '#FFD3CB', '#BFE8D6', '#BBA6F0'];
   const chosen = []; // לפי סדר הבחירה, כמו בקליפ
 
-  const updateLink = () => {
-    const vibe = document.querySelector('input[name="vibe"]:checked').value;
-    const lines = ['היי עטי! בנינו קליפ לבת מצווה:'];
-    if (nameField.value.trim()) lines.push(`כלת השמחה: ${nameField.value.trim()}`);
-    if (dateField.value.trim()) lines.push(`תאריך: ${dateField.value.trim()}`);
-    lines.push(`אווירה: ${vibe}`);
-    if (chosen.length) lines.push('', 'הרגעים שחשובים לנו:', ...chosen.map((c, i) => `${i + 1}. ${c}`));
-    lines.push('', 'נשמח לשמוע פרטים ולבדוק אם התאריך פנוי.');
-    send.href = waLink(lines.join('\n'));
+  let vibeTouched = false;
+
+  /* הקליפ מצורף להודעה רק אחרי שנבחר או מולא משהו */
+  const updateSummary = () => {
+    const lines = [];
+    const girl = nameField.value.trim();
+    const date = dateField.value.trim();
+    if (chosen.length || girl || date || vibeTouched) {
+      if (girl) lines.push(`כלת השמחה: ${girl}`);
+      if (date) lines.push(`תאריך: ${date}`);
+      lines.push(`אווירה: ${document.querySelector('input[name="vibe"]:checked').value}`);
+      if (chosen.length) lines.push('הרגעים שחשובים לנו:', ...chosen.map((c, i) => `${i + 1}. ${c}`));
+    }
+    clipSummary = lines.join('\n');
+    attachedText.textContent = clipSummary;
+    attached.hidden = !clipSummary || formType.value !== 'בת מצווה';
   };
+
+  formType.addEventListener('change', updateSummary);
+  send.addEventListener('click', () => {
+    updateSummary(); // סוג הצילום כבר עודכן ל"בת מצווה"
+    if (!formDate.value) formDate.value = dateField.value.trim();
+  });
 
   const renderStrip = (newest) => {
     const frames = chosen.map((scene, i) => {
@@ -308,51 +331,102 @@ function initClipBuilder() {
       chip.setAttribute('aria-pressed', String(on));
       if (on) chosen.push(scene); else chosen.splice(chosen.indexOf(scene), 1);
       renderStrip(on ? scene : null);
-      updateLink();
+      updateSummary();
     });
   });
 
-  [nameField, dateField].forEach((f) => f.addEventListener('input', updateLink));
-  document.querySelectorAll('input[name="vibe"]').forEach((r) => r.addEventListener('change', updateLink));
+  [nameField, dateField].forEach((f) => f.addEventListener('input', updateSummary));
+  document.querySelectorAll('input[name="vibe"]').forEach((r) => r.addEventListener('change', () => {
+    vibeTouched = true;
+    updateSummary();
+  }));
 
   renderStrip(null);
-  updateLink();
+  updateSummary();
 }
 
-/* ---------------- טופס יצירת קשר ----------------
-   אין שרת: ההודעה נפתחת מוכנה בוואטסאפ או בתוכנת המייל, והשולחת לוחצת "שלח" */
+/* ---------------- טופס יצירת קשר: שליחה למייל ---------------- */
 function initContactForm() {
   const form = document.getElementById('contact-form');
   const error = document.getElementById('form-error');
-  const nameField = form.elements.namedItem('name');
+  const success = document.getElementById('form-success');
+  const button = document.getElementById('form-submit');
+  const buttonLabel = button.querySelector('span');
+  const field = (name) => form.elements.namedItem(name);
+  const value = (name) => field(name).value.trim();
 
-  nameField.addEventListener('input', () => {
-    nameField.removeAttribute('aria-invalid');
+  const checks = [
+    ['name', (v) => v.length > 0, 'חסר רק השם שלך :)'],
+    ['phone', (v) => /^(0|972)\d{8,9}$/.test(v.replace(/\D/g, '')), 'צריך מספר טלפון תקין, כדי שאוכל לחזור אלייך'],
+    ['email', (v) => !v || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), 'נראה שיש טעות בכתובת המייל'],
+  ];
+
+  form.addEventListener('input', (e) => {
+    e.target.removeAttribute('aria-invalid');
     error.textContent = '';
+    success.hidden = true;
   });
 
-  form.addEventListener('submit', (e) => {
+  /* אם השליחה נכשלה (למשל בגלל חסימת סינון), מציעים מייל מוכן וטלפון */
+  const showFallback = (subject, body) => {
+    const mail = el('a', {
+      href: `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
+      textContent: 'לשליחה מתוכנת המייל',
+    });
+    error.replaceChildren('השליחה מהאתר לא הצליחה. ', mail, ` או להתקשר: ${PHONE}`);
+  };
+
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const data = new FormData(form);
-    const name = String(data.get('name')).trim();
-    if (!name) {
-      error.textContent = 'חסר רק השם שלך :)';
-      nameField.setAttribute('aria-invalid', 'true');
-      nameField.focus();
-      return;
+    if (button.disabled) return;
+
+    for (const [name, isValid, message] of checks) {
+      if (!isValid(value(name))) {
+        error.textContent = message;
+        field(name).setAttribute('aria-invalid', 'true');
+        field(name).focus();
+        return;
+      }
     }
 
-    const lines = [`היי עטי, זאת ${name}.`, `אשמח לשמוע פרטים על צילום: ${data.get('type')}`];
-    const date = String(data.get('date')).trim();
-    const message = String(data.get('message')).trim();
-    if (date) lines.push(`תאריך: ${date}`);
-    if (message) lines.push(message);
-    const text = lines.join('\n');
+    const subject = `פנייה מהאתר: ${value('type')} - ${value('name')}`;
+    const details = {
+      'שם': value('name'),
+      'טלפון': value('phone'),
+      'מה מצלמים': value('type'),
+    };
+    if (value('date')) details['תאריך'] = value('date');
+    if (value('message')) details['הודעה'] = value('message');
+    if (clipSummary && value('type') === 'בת מצווה') details['הקליפ שנבנה באתר'] = clipSummary;
 
-    if (e.submitter && e.submitter.value === 'mail') {
-      window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(`פנייה מהאתר: ${data.get('type')}`)}&body=${encodeURIComponent(text)}`;
-    } else {
-      window.open(waLink(text), '_blank', 'noopener');
+    const payload = { _subject: subject, _template: 'table', _honey: value('_honey'), ...details };
+    if (value('email')) payload.email = value('email'); // כך "השב" במייל חוזר לשולחת
+
+    error.textContent = '';
+    success.hidden = true;
+    button.disabled = true;
+    buttonLabel.textContent = 'שולחת...';
+
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 15000);
+    try {
+      const res = await fetch(SEND_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload),
+        signal: abort.signal,
+      });
+      const answer = await res.json();
+      if (!res.ok || String(answer.success) !== 'true') throw new Error(answer.message || 'send failed');
+      form.reset();
+      field('type').dispatchEvent(new Event('change')); // מסנכרן את תצוגת הקליפ המצורף
+      success.hidden = false;
+    } catch (err) {
+      showFallback(subject, Object.entries(details).map(([k, v]) => `${k}: ${v}`).join('\n'));
+    } finally {
+      clearTimeout(timer);
+      button.disabled = false;
+      buttonLabel.textContent = 'לשליחה לעטי';
     }
   });
 }
