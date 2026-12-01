@@ -1,370 +1,415 @@
 /* =========================================================
-   Maya Cohen Photography — Landing Page Behaviors
-   Sections: header, mobile menu, scroll reveal, gallery filter,
-   testimonials carousel, contact form.
+   עטי גלזר · התנהגות הדף
    ========================================================= */
 
-document.addEventListener('DOMContentLoaded', async () => {
-  const content = await loadSiteContent();
+const WHATSAPP = '972527157876';
+const EMAIL = '0527157876eti@gmail.com';
 
+const waLink = (text) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}`;
+
+/* יוצרת אלמנט. טקסט מקובץ התוכן נכנס תמיד כטקסט ולא כ-HTML */
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  Object.assign(node, props);
+  node.append(...children);
+  return node;
+}
+
+function art(name) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 200 200');
+  svg.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(ns, 'use');
+  use.setAttribute('href', `#art-${name}`);
+  svg.append(use);
+  return svg;
+}
+
+/* כשאין עדיין תמונות אמיתיות, הקיר מציג איורים */
+const WALL_PLACEHOLDERS = [
+  { category: 'batmitzvah', art: 'cake', bg: '#0F7F7A', caption: 'שתים עשרה נרות' },
+  { category: 'kids', art: 'lollipop', bg: '#BBA6F0', caption: 'מתוק כזה' },
+  { category: 'batmitzvah', art: 'flowers', bg: '#FFD3CB', caption: 'הזר שלה' },
+  { category: 'events', art: 'balloons', bg: '#BFE8D6', caption: 'עפים מרוב שמחה' },
+  { category: 'kids', art: 'balloons', bg: '#FFB524', caption: 'יום הולדת!' },
+  { category: 'batmitzvah', art: 'envelope', bg: '#F45D48', caption: 'ברכה מאמא' },
+  { category: 'events', art: 'gift', bg: '#FFF5EA', caption: 'הפתעה' },
+  { category: 'batmitzvah', art: 'camera', bg: '#BBA6F0', caption: 'תחייכי...' },
+];
+
+const CATEGORY_LABELS = { batmitzvah: 'בת מצווה', kids: 'ילדים', events: 'שמחות ואירועים' };
+
+document.addEventListener('DOMContentLoaded', () => {
+  initWhatsAppLinks();
   initHeader();
-  initMobileMenu();
-  initScrollReveal();
-  initHeroCamera();
-  initGallery(content.gallery);
-  initAbout(content.about);
-  initTestimonials(content.testimonials);
+  initMarquee();
+  initShutter();
+  initTimecode();
+  initClipBuilder();
   initContactForm();
-  initBackToTop();
+  initLightbox();
+  initDock();
   initSourceProtection();
   document.getElementById('year').textContent = new Date().getFullYear();
 
-  const dateField = document.getElementById('date');
-  if (dateField) dateField.min = new Date().toISOString().split('T')[0];
+  // התוכן הניתן לעריכה נטען בנפרד, כדי ששאר הדף לא יחכה לו
+  loadSiteContent().then((content) => {
+    renderHeroMedia(content.hero);
+    renderWall(content.gallery);
+    renderReel(content.clips);
+    renderAbout(content.about);
+    renderTestimonials(content.testimonials);
+    initReveal();
+  });
 });
 
-/* ---------------- Site content (editable by the client via /admin) ---------------- */
-/* Loads content/site-content.json (images + testimonials, kept up to date via the
-   Decap CMS admin panel). Falls back to the hardcoded defaults below if the file
-   is missing or unreachable (e.g. opening index.html directly without a server). */
+/* ---------------- תוכן (נערך דרך /admin) ---------------- */
 async function loadSiteContent() {
-  const fallback = {
-    gallery: GALLERY_ITEMS.map((category) => ({ category, image: '' })),
-    about: {},
-    testimonials: DEFAULT_TESTIMONIALS,
-  };
-
+  const empty = { hero: {}, gallery: [], clips: [], about: {}, testimonials: [] };
   try {
     const res = await fetch('content/site-content.json', { cache: 'no-store' });
     if (!res.ok) throw new Error('site-content.json not found');
     const data = await res.json();
+    const list = (v) => (Array.isArray(v) ? v : []);
     return {
-      gallery: Array.isArray(data.gallery) && data.gallery.length ? data.gallery : fallback.gallery,
-      about: data.about || fallback.about,
-      testimonials: Array.isArray(data.testimonials) && data.testimonials.length ? data.testimonials : fallback.testimonials,
+      hero: data.hero || {},
+      gallery: list(data.gallery),
+      clips: list(data.clips),
+      about: data.about || {},
+      testimonials: list(data.testimonials),
     };
   } catch (err) {
-    return fallback;
+    return empty;
   }
 }
 
-/* ---------------- Header: solid background on scroll ---------------- */
-function initHeader() {
-  const header = document.getElementById('site-header');
-  const toggleState = () => {
-    header.classList.toggle('is-scrolled', window.scrollY > 40);
-  };
-  toggleState();
-  window.addEventListener('scroll', toggleState, { passive: true });
-}
-
-/* ---------------- Mobile menu ---------------- */
-function initMobileMenu() {
-  const toggle = document.getElementById('menu-toggle');
-  const menu = document.getElementById('mobile-menu');
-
-  const closeMenu = () => {
-    menu.classList.remove('is-open');
-    toggle.classList.remove('is-open');
-    toggle.setAttribute('aria-expanded', 'false');
-    document.body.classList.remove('overflow-hidden');
-  };
-  const openMenu = () => {
-    menu.classList.add('is-open');
-    toggle.classList.add('is-open');
-    toggle.setAttribute('aria-expanded', 'true');
-    document.body.classList.add('overflow-hidden');
-  };
-
-  toggle.addEventListener('click', () => {
-    menu.classList.contains('is-open') ? closeMenu() : openMenu();
-  });
-
-  menu.querySelectorAll('a').forEach((link) => {
-    link.addEventListener('click', closeMenu);
-  });
-}
-
-/* ---------------- Scroll reveal animations ---------------- */
-function initScrollReveal() {
-  const items = document.querySelectorAll('[data-reveal]');
-  if (!('IntersectionObserver' in window)) {
-    items.forEach((el) => el.classList.add('is-revealed'));
+function renderHeroMedia(hero) {
+  const wrap = document.getElementById('hero-media');
+  if (hero.video) {
+    const video = el('video', { src: hero.video, autoplay: true, muted: true, loop: true, playsInline: true });
+    if (hero.image) video.poster = hero.image;
+    wrap.replaceChildren(video);
+  } else if (hero.image) {
+    wrap.replaceChildren(el('img', { src: hero.image, alt: 'צילום של עטי גלזר' }));
+  } else {
     return;
   }
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          const delay = entry.target.dataset.revealDelay || 0;
-          setTimeout(() => entry.target.classList.add('is-revealed'), delay);
-          observer.unobserve(entry.target);
-        }
-      });
-    },
-    { threshold: 0.15 }
-  );
-  items.forEach((el) => observer.observe(el));
+  wrap.classList.add('has-media');
 }
 
-/* ---------------- Hero camera: tap fallback for the shutter animation ----------------
-   :hover already opens the aperture on pointer devices; this just gives
-   touch screens (no hover) a tap-triggered replay of the same CSS transition. */
-function initHeroCamera() {
-  const lens = document.querySelector('.hc-lens-group');
-  if (!lens) return;
+function renderWall(gallery) {
+  const wall = document.getElementById('wall');
+  const photos = gallery.filter((item) => item && item.image);
+  const items = photos.length ? photos : WALL_PLACEHOLDERS;
+  const tilts = [-3, 2, -1.5, 3, 1.5, -2.5, 2.5, -1];
+  const tapes = ['#FFB524', '#BBA6F0', '#F45D48', '#BFE8D6'];
 
-  lens.addEventListener('click', () => {
-    lens.classList.remove('is-open');
-    void lens.offsetWidth;
-    lens.classList.add('is-open');
-    clearTimeout(lens._hcTimer);
-    lens._hcTimer = setTimeout(() => lens.classList.remove('is-open'), 900);
-  });
-}
+  wall.replaceChildren(...items.map((item, i) => {
+    const label = item.caption || CATEGORY_LABELS[item.category] || '';
+    let pic;
+    if (item.image) {
+      pic = el('button', { type: 'button', className: 'polaroid-pic' },
+        el('img', { src: item.image, alt: label || 'תמונה מהגלריה', loading: 'lazy' }));
+      pic.setAttribute('aria-label', `הגדלת תמונה: ${label}`);
+    } else {
+      pic = el('div', { className: 'polaroid-pic' }, art(item.art));
+      pic.style.setProperty('--bg', item.bg);
+    }
+    const figure = el('figure', { className: 'polaroid' }, pic, el('figcaption', { textContent: item.caption || (item.image ? '' : label) }));
+    figure.dataset.category = item.category || 'events';
+    figure.style.setProperty('--tilt', `${tilts[i % tilts.length]}deg`);
+    figure.style.setProperty('--tape', tapes[i % tapes.length]);
+    return figure;
+  }));
 
-/* ---------------- Gallery data + rendering + filter ---------------- */
-/* Each item renders a real <img> when content/site-content.json provides one,
-   otherwise falls back to a category-coded gradient placeholder. */
-const GALLERY_CATEGORY_META = {
-  family: {
-    label: 'צילומי משפחה',
-    from: '#8C7B63', to: '#4A443D',
-    icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>',
-  },
-  newborn: {
-    label: 'ניו-בורן',
-    from: '#F3E4D7', to: '#D9BEA8',
-    icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 3a5 5 0 015 5c0 3-2 4-2 7H9c0-3-2-4-2-7a5 5 0 015-5z"/><path stroke-linecap="round" d="M9 19h6"/>',
-  },
-  portrait: {
-    label: 'פורטרטים',
-    from: '#C9A66B', to: '#8C6B3F',
-    icon: '<rect x="3" y="7" width="18" height="13" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 7l1.5-3h5L16 7"/><circle cx="12" cy="13.5" r="3.2"/>',
-  },
-  event: {
-    label: 'אירועים',
-    from: '#B4894F', to: '#2B2723',
-    icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 2l1.8 4.6L18 8l-3.6 2.9L15.5 15 12 12.6 8.5 15l1.1-4.1L6 8l4.2-1.4L12 2z"/>',
-  },
-};
-
-const GALLERY_ITEMS = [
-  'family', 'newborn', 'portrait', 'event',
-  'family', 'portrait', 'newborn', 'event',
-  'family', 'portrait', 'event', 'newborn',
-];
-
-function initGallery(items) {
-  const grid = document.getElementById('gallery-grid');
-
-  grid.innerHTML = items.map(({ category, image }) => {
-    const meta = GALLERY_CATEGORY_META[category] || GALLERY_CATEGORY_META.family;
-    const media = image
-      ? `<img src="${image}" alt="${meta.label}" class="w-full h-full object-cover" loading="lazy">`
-      : `<div class="photo-placeholder" style="--ph-gradient: linear-gradient(155deg, ${meta.from}, ${meta.to});">
-        <svg class="ph-icon" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">${meta.icon}</svg>
-        <span class="gallery-tag">${meta.label}</span>
-      </div>`;
-    return `
-    <div class="gallery-item aspect-[4/5]" data-category="${category}">
-      ${media}
-    </div>
-  `;
-  }).join('');
-
-  const filterButtons = document.querySelectorAll('.filter-btn');
-  const galleryItems = () => grid.querySelectorAll('.gallery-item');
-
-  filterButtons.forEach((btn) => {
+  const filters = [...document.querySelectorAll('.filter')];
+  filters.forEach((btn) => {
+    // קטגוריה ללא תמונות לא מוצגת
+    const key = btn.dataset.filter;
+    btn.hidden = key !== 'all' && !items.some((item) => item.category === key);
     btn.addEventListener('click', () => {
-      filterButtons.forEach((b) => b.classList.remove('is-active'));
-      btn.classList.add('is-active');
-      const filter = btn.dataset.filter;
-
-      galleryItems().forEach((el) => {
-        const match = filter === 'all' || el.dataset.category === filter;
-        el.classList.toggle('is-hidden', !match);
+      filters.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      wall.querySelectorAll('.polaroid').forEach((p) => {
+        p.hidden = key !== 'all' && p.dataset.category !== key;
       });
     });
   });
 }
 
-/* ---------------- About photo ---------------- */
-function initAbout(about) {
-  const wrap = document.getElementById('about-photo-wrap');
-  if (!wrap || !about || !about.photo) return;
-  wrap.innerHTML = `<img src="${about.photo}" alt="תמונת הצלמת" class="w-full h-full object-cover" loading="lazy">`;
+/* מקבלת קישור יוטיוב / וימאו / קובץ וידאו */
+function renderReel(clips) {
+  const nodes = clips.map((clip) => {
+    const url = (clip && (clip.url || clip.file)) || '';
+    if (!url) return null;
+    const youtube = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/);
+    const vimeo = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+    let player;
+    if (youtube || vimeo) {
+      const src = youtube
+        ? `https://www.youtube-nocookie.com/embed/${youtube[1]}?rel=0`
+        : `https://player.vimeo.com/video/${vimeo[1]}`;
+      player = el('iframe', { src, title: clip.title || 'קליפ', loading: 'lazy', allowFullscreen: true });
+    } else {
+      player = el('video', { src: url, controls: true, preload: 'metadata', playsInline: true });
+    }
+    const item = el('div', { className: 'reel-item' }, player);
+    if (clip.title) item.append(el('p', { textContent: clip.title }));
+    return item;
+  }).filter(Boolean);
+
+  if (!nodes.length) return;
+  document.getElementById('reel-grid').replaceChildren(...nodes);
+  document.getElementById('reel').hidden = false;
 }
 
-/* ---------------- Testimonials carousel ---------------- */
-const STAR_ICON = '<svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M10 1l2.6 6.3 6.8.5-5.2 4.5 1.7 6.7L10 15.7 4.1 19l1.7-6.7L.6 7.8l6.8-.5L10 1z"/></svg>';
+function renderAbout(about) {
+  if (!about.photo) return;
+  document.getElementById('about-photo').replaceChildren(el('img', { src: about.photo, alt: 'עטי גלזר', loading: 'lazy' }));
+}
 
-const DEFAULT_TESTIMONIALS = [
-  {
-    quote: 'מאיה תפסה רגעים שלא ידענו שאנחנו צריכים. הילדים הרגישו בנוח לגמרי, והתוצאה הסופית פשוט מרגשת אותנו מחדש בכל פעם שאנחנו מסתכלים באלבום.',
-    name: 'נועה ואיתן לוי', role: 'צילומי משפחה', initials: 'נ.א', colorFrom: '#C9A66B', colorTo: '#8C6B3F',
-  },
-  {
-    quote: 'הצילומים של הניו-בורן יצאו מדהימים. מאיה הייתה סבלנית, רגועה ומקצועית לאורך כל הסשן. ממליצה בחום לכל זוג טרי!',
-    name: 'שירה בן־דוד', role: 'צילומי ניו-בורן', initials: 'ש.ב', colorFrom: '#B4894F', colorTo: '#4A443D',
-  },
-  {
-    quote: 'שכרנו את מאיה לצילומי האירוע המשפחתי שלנו וזו הייתה ההחלטה הכי טובה. התמונות תפסו בדיוק את האווירה והרגש של הערב.',
-    name: 'משפחת אברהמי', role: 'צילומי אירועים', initials: 'מ.א', colorFrom: '#8C7B63', colorTo: '#2B2723',
-  },
-];
+function renderTestimonials(testimonials) {
+  const real = testimonials.filter((t) => t && t.quote);
+  if (!real.length) return;
+  document.getElementById('quote-grid').replaceChildren(...real.map((t) =>
+    el('figure', { className: 'quote' },
+      el('blockquote', { textContent: t.quote }),
+      el('figcaption', { textContent: t.name || '' }, el('span', { textContent: t.role || '' })))));
+  document.getElementById('testimonials').hidden = false;
+}
 
-function initTestimonials(testimonials) {
-  const track = document.getElementById('testimonial-slides');
-
-  track.innerHTML = testimonials.map((t) => `
-    <div class="testimonial-slide">
-      <div class="testimonial-card">
-        <div class="flex justify-center gap-1 text-gold mb-5">${STAR_ICON.repeat(5)}</div>
-        <p class="text-lg sm:text-xl leading-relaxed font-serif mb-8">"${t.quote}"</p>
-        <div class="flex items-center justify-center gap-3">
-          <span class="avatar-initials" style="--ph-gradient: linear-gradient(155deg, ${t.colorFrom}, ${t.colorTo});" aria-hidden="true">${t.initials}</span>
-          <div class="text-right">
-            <p class="font-medium">${t.name}</p>
-            <p class="text-xs text-cream/60">${t.role}</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  `).join('');
-
-  const slides = track.querySelectorAll('.testimonial-slide');
-  const dotsContainer = document.getElementById('testimonial-dots');
-  dotsContainer.innerHTML = '';
-  let index = 0;
-  let autoplayTimer;
-
-  slides.forEach((_, i) => {
-    const dot = document.createElement('button');
-    dot.setAttribute('aria-label', `שקופית ${i + 1}`);
-    if (i === 0) dot.classList.add('is-active');
-    dot.addEventListener('click', () => goTo(i));
-    dotsContainer.appendChild(dot);
+/* ---------------- קישורי וואטסאפ ---------------- */
+function initWhatsAppLinks() {
+  document.querySelectorAll('[data-wa]').forEach((a) => {
+    a.href = waLink(a.dataset.wa);
+    a.target = '_blank';
+    a.rel = 'noopener';
   });
+}
 
-  function goTo(i) {
-    index = (i + slides.length) % slides.length;
-    track.style.transform = `translateX(${-index * 100}%)`;
-    dotsContainer.querySelectorAll('button').forEach((d, di) => {
-      d.classList.toggle('is-active', di === index);
+/* ---------------- Header + תפריט ---------------- */
+function initHeader() {
+  const header = document.getElementById('header');
+  const burger = document.getElementById('burger');
+  const nav = document.getElementById('nav');
+
+  const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 30);
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  const setOpen = (open) => {
+    nav.classList.toggle('is-open', open);
+    header.classList.toggle('is-open', open);
+    burger.setAttribute('aria-expanded', String(open));
+    burger.setAttribute('aria-label', open ? 'סגירת תפריט' : 'פתיחת תפריט');
+  };
+  burger.addEventListener('click', () => setOpen(burger.getAttribute('aria-expanded') !== 'true'));
+  nav.addEventListener('click', (e) => { if (e.target.closest('a')) setOpen(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
+}
+
+/* משכפלת את תוכן הסרט כדי שהגלילה תהיה רציפה */
+function initMarquee() {
+  document.querySelectorAll('[data-marquee]').forEach((track) => {
+    const original = [...track.children];
+    // ארבעה עותקים: חצי המסלול (שני עותקים) רחב גם ממסך גדול
+    for (let i = 0; i < 3; i++) original.forEach((n) => track.append(n.cloneNode(true)));
+  });
+}
+
+/* ---------------- כפתור הצילום בראש הדף ---------------- */
+function initShutter() {
+  const shots = [
+    { art: 'cake', bg: '#0F7F7A', caption: 'לפני שמכבים' },
+    { art: 'flowers', bg: '#FFD3CB', caption: 'איזה זר!' },
+    { art: 'balloons', bg: '#BFE8D6', caption: 'שמחה' },
+    { art: 'gift', bg: '#FFF5EA', caption: 'מה יש בפנים?' },
+    { art: 'lollipop', bg: '#BBA6F0', caption: 'מתוק' },
+  ];
+  const snaps = document.getElementById('snaps');
+  const flash = document.getElementById('flash');
+  let count = 0;
+
+  document.getElementById('shutter').addEventListener('click', () => {
+    flash.classList.remove('go');
+    void flash.offsetWidth;
+    flash.classList.add('go');
+
+    const shot = shots[count % shots.length];
+    const picture = art(shot.art);
+    picture.style.setProperty('--bg', shot.bg);
+    const snap = el('div', { className: 'snap' }, picture, el('p', { textContent: shot.caption }));
+    snap.style.rotate = `${[-8, 6, -3, 9, -5][count % 5]}deg`;
+    snaps.append(snap);
+    if (snaps.children.length > 4) snaps.firstElementChild.remove();
+    count++;
+  });
+}
+
+function initTimecode() {
+  const node = document.getElementById('timecode');
+  const start = Date.now();
+  const pad = (n) => String(n).padStart(2, '0');
+  setInterval(() => {
+    const s = Math.floor((Date.now() - start) / 1000);
+    node.textContent = `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+  }, 1000);
+}
+
+/* ---------------- בונות את הקליפ ---------------- */
+function initClipBuilder() {
+  const chips = [...document.querySelectorAll('#scene-chips .chip')];
+  const strip = document.getElementById('film-strip');
+  const counter = document.getElementById('film-count');
+  const send = document.getElementById('clip-send');
+  const nameField = document.getElementById('girl-name');
+  const dateField = document.getElementById('girl-date');
+  const colors = ['#FFB524', '#FFD3CB', '#BFE8D6', '#BBA6F0'];
+  const chosen = []; // לפי סדר הבחירה, כמו בקליפ
+
+  const updateLink = () => {
+    const vibe = document.querySelector('input[name="vibe"]:checked').value;
+    const lines = ['היי עטי! בנינו קליפ לבת מצווה:'];
+    if (nameField.value.trim()) lines.push(`כלת השמחה: ${nameField.value.trim()}`);
+    if (dateField.value.trim()) lines.push(`תאריך: ${dateField.value.trim()}`);
+    lines.push(`אווירה: ${vibe}`);
+    if (chosen.length) lines.push('', 'הרגעים שחשובים לנו:', ...chosen.map((c, i) => `${i + 1}. ${c}`));
+    lines.push('', 'נשמח לשמוע פרטים ולבדוק אם התאריך פנוי.');
+    send.href = waLink(lines.join('\n'));
+  };
+
+  const renderStrip = (newest) => {
+    const frames = chosen.map((scene, i) => {
+      const frame = el('div', { className: 'frame', textContent: scene }, el('small', { textContent: i + 1 }));
+      frame.style.setProperty('--c', colors[i % colors.length]);
+      if (scene !== newest) frame.style.animation = 'none';
+      return frame;
     });
-    resetAutoplay();
-  }
+    for (let i = frames.length; i < 6; i++) {
+      frames.push(el('div', { className: 'frame is-empty', textContent: i === 0 ? 'כאן יתחיל הסרט' : '' }));
+    }
+    strip.replaceChildren(...frames);
 
-  function resetAutoplay() {
-    clearInterval(autoplayTimer);
-    autoplayTimer = setInterval(() => goTo(index + 1), 6000);
-  }
+    if (newest) {
+      const target = strip.children[chosen.indexOf(newest)];
+      const delta = target.getBoundingClientRect().left - strip.getBoundingClientRect().left;
+      strip.scrollBy({ left: delta - 20, behavior: 'smooth' });
+    }
 
-  // Note: track direction is row (LTR-agnostic translateX); RTL container
-  // still lays out children left-to-right within the flex track itself.
-  track.style.direction = 'ltr';
-  track.querySelectorAll('.testimonial-slide').forEach((s) => (s.style.direction = 'rtl'));
+    counter.textContent = !chosen.length ? ''
+      : chosen.length === 1 ? 'סצנה אחת על הסרט'
+      : `${chosen.length} סצנות על הסרט${chosen.length >= 6 ? '. איזה קליפ!' : ''}`;
+  };
 
-  resetAutoplay();
-
-  // Basic swipe support
-  let startX = 0;
-  track.addEventListener('touchstart', (e) => (startX = e.touches[0].clientX), { passive: true });
-  track.addEventListener('touchend', (e) => {
-    const diff = e.changedTouches[0].clientX - startX;
-    if (Math.abs(diff) < 40) return;
-    diff > 0 ? goTo(index - 1) : goTo(index + 1);
+  chips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      const scene = chip.textContent.trim();
+      const on = chip.getAttribute('aria-pressed') !== 'true';
+      chip.setAttribute('aria-pressed', String(on));
+      if (on) chosen.push(scene); else chosen.splice(chosen.indexOf(scene), 1);
+      renderStrip(on ? scene : null);
+      updateLink();
+    });
   });
+
+  [nameField, dateField].forEach((f) => f.addEventListener('input', updateLink));
+  document.querySelectorAll('input[name="vibe"]').forEach((r) => r.addEventListener('change', updateLink));
+
+  renderStrip(null);
+  updateLink();
 }
 
-/* ---------------- Contact form ---------------- */
+/* ---------------- טופס יצירת קשר ----------------
+   אין שרת: ההודעה נפתחת מוכנה בוואטסאפ או בתוכנת המייל, והשולחת לוחצת "שלח" */
 function initContactForm() {
   const form = document.getElementById('contact-form');
-  const successMsg = document.getElementById('form-success');
+  const error = document.getElementById('form-error');
+  const nameField = form.elements.namedItem('name');
 
-  const validators = {
-    name: (v) => v.trim().length >= 2,
-    phone: (v) => /^0\d{1,2}-?\d{7}$/.test(v.replace(/\s/g, '')),
-    email: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
-    'event-type': (v) => v.trim().length > 0,
-  };
-
-  const errorMessages = {
-    name: 'נא להזין שם מלא (לפחות 2 תווים)',
-    phone: 'נא להזין מספר טלפון תקין',
-    email: 'נא להזין כתובת אימייל תקינה',
-    'event-type': 'נא לבחור סוג צילום',
-  };
-
-  function validateField(field) {
-    const name = field.name;
-    if (!validators[name]) return true;
-    const isValid = validators[name](field.value);
-    const errorEl = form.querySelector(`[data-error-for="${name}"]`);
-    field.classList.toggle('is-invalid', !isValid);
-    if (errorEl) errorEl.textContent = isValid ? '' : errorMessages[name];
-    return isValid;
-  }
-
-  Object.keys(validators).forEach((name) => {
-    const field = form.elements[name];
-    if (field) {
-      field.addEventListener('blur', () => validateField(field));
-      field.addEventListener('input', () => {
-        if (field.classList.contains('is-invalid')) validateField(field);
-      });
-    }
+  nameField.addEventListener('input', () => {
+    nameField.removeAttribute('aria-invalid');
+    error.textContent = '';
   });
 
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    let allValid = true;
-    Object.keys(validators).forEach((name) => {
-      const field = form.elements[name];
-      if (field && !validateField(field)) allValid = false;
-    });
-
-    if (!allValid) {
-      const firstInvalid = form.querySelector('.is-invalid');
-      if (firstInvalid) firstInvalid.focus();
+    const data = new FormData(form);
+    const name = String(data.get('name')).trim();
+    if (!name) {
+      error.textContent = 'חסר רק השם שלך :)';
+      nameField.setAttribute('aria-invalid', 'true');
+      nameField.focus();
       return;
     }
 
-    // No backend wired up yet — simulate a successful submission.
-    // Replace with a real fetch()/API call when a backend endpoint exists.
-    successMsg.classList.remove('hidden');
-    form.reset();
-    setTimeout(() => successMsg.classList.add('hidden'), 6000);
+    const lines = [`היי עטי, זאת ${name}.`, `אשמח לשמוע פרטים על צילום: ${data.get('type')}`];
+    const date = String(data.get('date')).trim();
+    const message = String(data.get('message')).trim();
+    if (date) lines.push(`תאריך: ${date}`);
+    if (message) lines.push(message);
+    const text = lines.join('\n');
+
+    if (e.submitter && e.submitter.value === 'mail') {
+      window.location.href = `mailto:${EMAIL}?subject=${encodeURIComponent(`פנייה מהאתר: ${data.get('type')}`)}&body=${encodeURIComponent(text)}`;
+    } else {
+      window.open(waLink(text), '_blank', 'noopener');
+    }
   });
 }
 
-/* ---------------- Back to top ---------------- */
-function initBackToTop() {
-  const btn = document.getElementById('back-to-top');
-  window.addEventListener(
-    'scroll',
-    () => btn.classList.toggle('is-visible', window.scrollY > 500),
-    { passive: true }
-  );
-  btn.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+/* ---------------- הגדלת תמונה ---------------- */
+function initLightbox() {
+  const box = document.getElementById('lightbox');
+  const big = box.querySelector('img');
+  document.getElementById('wall').addEventListener('click', (e) => {
+    const img = e.target.closest('button.polaroid-pic')?.querySelector('img');
+    if (!img) return;
+    big.src = img.src;
+    big.alt = img.alt;
+    box.showModal();
+  });
+  box.addEventListener('click', (e) => {
+    if (e.target === box || e.target.closest('.lightbox-close')) box.close();
+  });
 }
 
-/* ---------------- Source protection (deterrent only — not real security) ---------------- */
+/* מסתירה את הסרגל התחתון כשמגיעים לאזור יצירת הקשר, כדי לא לכסות את הטופס */
+function initDock() {
+  const dock = document.querySelector('.dock');
+  if (!('IntersectionObserver' in window)) return;
+  const visible = new Set();
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => (entry.isIntersecting ? visible.add(entry.target) : visible.delete(entry.target)));
+    dock.classList.toggle('is-hidden', visible.size > 0);
+  });
+  observer.observe(document.getElementById('contact'));
+  observer.observe(document.querySelector('.footer'));
+}
+
+function initReveal() {
+  const items = document.querySelectorAll('[data-reveal]');
+  if (!('IntersectionObserver' in window)) {
+    items.forEach((n) => n.classList.add('is-in'));
+    return;
+  }
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('is-in');
+      observer.unobserve(entry.target);
+    });
+  }, { threshold: 0.08 });
+  items.forEach((n) => observer.observe(n));
+}
+
+/* ---------------- הרתעה בסיסית מהעתקה (לא אבטחה אמיתית) ---------------- */
 function initSourceProtection() {
   document.addEventListener('contextmenu', (e) => e.preventDefault());
-
   document.addEventListener('keydown', (e) => {
     const key = e.key.toLowerCase();
-    const isDevToolsCombo =
-      e.key === 'F12' ||
-      (e.ctrlKey && e.shiftKey && ['i', 'j', 'c'].includes(key)) ||
-      (e.ctrlKey && key === 'u');
-    if (isDevToolsCombo) e.preventDefault();
+    if (e.key === 'F12' || (e.ctrlKey && e.shiftKey && ['i', 'j', 'c'].includes(key)) || (e.ctrlKey && key === 'u')) {
+      e.preventDefault();
+    }
   });
-
-  document.querySelectorAll('img').forEach((img) => {
-    img.addEventListener('dragstart', (e) => e.preventDefault());
-  });
+  document.addEventListener('dragstart', (e) => { if (e.target.tagName === 'IMG') e.preventDefault(); });
 }

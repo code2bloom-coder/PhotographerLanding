@@ -19,61 +19,54 @@ collections:
     label: "תוכן האתר"
     files:
       - name: "content"
-        label: "תמונות ותגובות"
+        label: "תמונות, קליפים והמלצות"
         file: "content/site-content.json"
         fields:
-          - label: "גלריית תמונות"
+          - label: "מסך המצלמה בראש הדף"
+            name: "hero"
+            widget: "object"
+            hint: "אם נשאר ריק, מוצג האיור."
+            fields:
+              - { label: "תמונה", name: "image", widget: "image", required: false }
+              - { label: "וידאו קצר (mp4, בלי קול, עד 10MB)", name: "video", widget: "file", required: false }
+
+          - label: "קיר התמונות"
             name: "gallery"
             widget: "list"
-            summary: "{{fields.category}}"
+            hint: "כל עוד אין כאן תמונות, מוצגים איורים."
+            summary: "{{fields.category}} {{fields.caption}}"
             fields:
               - label: "קטגוריה"
                 name: "category"
                 widget: "select"
                 options:
-                  - { label: "צילומי משפחה", value: "family" }
-                  - { label: "ניו-בורן", value: "newborn" }
-                  - { label: "פורטרטים", value: "portrait" }
-                  - { label: "אירועים", value: "event" }
-              - label: "תמונה"
-                name: "image"
-                widget: "image"
-                required: false
-                hint: "אם לא תעלו תמונה, יוצג עיצוב זמני במקום."
+                  - { label: "בת מצווה", value: "batmitzvah" }
+                  - { label: "ילדים", value: "kids" }
+                  - { label: "שמחות ואירועים", value: "events" }
+              - { label: "תמונה", name: "image", widget: "image" }
+              - { label: "כיתוב קצר בכתב יד (לא חובה)", name: "caption", widget: "string", required: false }
+
+          - label: "קליפים לצפייה"
+            name: "clips"
+            widget: "list"
+            hint: "האזור מופיע באתר רק כשיש לפחות קליפ אחד."
+            summary: "{{fields.title}}"
+            fields:
+              - { label: "שם הקליפ", name: "title", widget: "string", required: false }
+              - { label: "קישור יוטיוב / וימאו (אפשר גם קישור ישיר לקובץ mp4)", name: "url", widget: "string" }
 
           - label: "אודות"
             name: "about"
             widget: "object"
             fields:
-              - label: "תמונת הצלמת"
-                name: "photo"
-                widget: "image"
-                required: false
+              - { label: "תמונה לאזור 'נעים להכיר'", name: "photo", widget: "image", required: false }
 
-          - label: "תגובות לקוחות"
+          - label: "המלצות"
             name: "testimonials"
             widget: "list"
+            hint: "האזור מופיע באתר רק כשיש לפחות המלצה אחת. להעלות רק המלצות אמיתיות, באישור הכותבות."
             summary: "{{fields.name}}"
             fields:
-              - label: "תוכן ההמלצה"
-                name: "quote"
-                widget: "text"
-              - label: "שם הלקוח/ה"
-                name: "name"
-                widget: "string"
-              - label: "סוג הצילום"
-                name: "role"
-                widget: "string"
-                hint: "לדוגמה: צילומי משפחה, ניו-בורן, אירועים"
-              - label: "ראשי תיבות (לעיגול הצבעוני)"
-                name: "initials"
-                widget: "string"
-                hint: "עד 2 אותיות, לדוגמה: נ.א"
-              - label: "צבע התחלה"
-                name: "colorFrom"
-                widget: "color"
-                default: "#C9A66B"
-              - label: "צבע סיום"
-                name: "colorTo"
-                widget: "color"
-                default: "#2B2723"
+              - { label: "תוכן ההמלצה", name: "quote", widget: "text" }
+              - { label: "שם", name: "name", widget: "string" }
+              - { label: "סוג הצילום", name: "role", widget: "string", required: false }
