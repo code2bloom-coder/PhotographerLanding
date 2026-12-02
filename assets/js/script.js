@@ -93,7 +93,7 @@ function renderHeroMedia(hero) {
     if (hero.image) video.poster = hero.image;
     wrap.replaceChildren(video);
   } else if (hero.image) {
-    wrap.replaceChildren(el('img', { src: hero.image, alt: 'צילום של עטי גלזר' }));
+    wrap.replaceChildren(el('img', { src: hero.image, alt: 'תמונה מתוך הצילומים של עטי' }));
   } else {
     return;
   }
@@ -111,8 +111,9 @@ function renderWall(gallery) {
     const label = item.caption || '';
     let pic;
     if (item.image) {
-      pic = el('button', { type: 'button', className: 'polaroid-pic' },
-        el('img', { src: item.image, alt: label || 'צילום של עטי גלזר', loading: 'lazy' }));
+      const img = el('img', { src: item.image, alt: label || 'תמונה מתוך הצילומים של עטי', loading: 'lazy' });
+      if (item.focus) img.style.objectPosition = item.focus;
+      pic = el('button', { type: 'button', className: 'polaroid-pic' }, img);
       pic.setAttribute('aria-label', `הגדלת תמונה ${label}`.trim());
     } else {
       pic = el('div', { className: 'polaroid-pic' }, art(item.art));
