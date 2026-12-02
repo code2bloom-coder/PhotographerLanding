@@ -1,0 +1,17 @@
+name = "photographerlanding-contact"
+main = "worker.js"
+compatibility_date = "2024-01-01"
+workers_dev = true
+
+# כתובת על הדומיין שלכם, כדי שסינון אינטרנט לא יחסום שירות חיצוני
+routes = [
+  # הנתיב הראשי: אותו דומיין של האתר עצמו (דורש שהרשומה ב-DNS תהיה "Proxied")
+  { pattern = "photographerlanding.codebloom.co.il/api/contact", zone_name = "codebloom.co.il" },
+  { pattern = "ati-contact.codebloom.co.il", custom_domain = true },
+]
+
+[vars]
+ALLOWED_ORIGIN = "https://photographerlanding.codebloom.co.il"
+TO_EMAIL = "0527157876eti@gmail.com"
+FROM_EMAIL = "page@codebloom.co.il"
+# הסוד RESEND_API_KEY נקבע בנפרד: npx wrangler secret put RESEND_API_KEY
