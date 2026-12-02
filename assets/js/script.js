@@ -57,7 +57,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // התוכן הניתן לעריכה נטען בנפרד, כדי ששאר הדף לא יחכה לו
   loadSiteContent().then((content) => {
-    renderHeroMedia(content.hero);
+    renderHeroMedia(content.hero, content.gallery);
     renderWall(content.gallery);
     renderReel(content.clips);
     renderAbout(content.about);
@@ -86,14 +86,19 @@ async function loadSiteContent() {
   }
 }
 
-function renderHeroMedia(hero) {
+function renderHeroMedia(hero, gallery) {
   const wrap = document.getElementById('hero-media');
+  const photos = gallery.filter((item) => item && item.image);
   if (hero.video) {
     const video = el('video', { src: hero.video, autoplay: true, muted: true, loop: true, playsInline: true });
     if (hero.image) video.poster = hero.image;
     wrap.replaceChildren(video);
+  } else if (photos.length) {
+    wrap.classList.add('has-media');
+    startHeroSlideshow(wrap, photos);
+    return;
   } else if (hero.image) {
-    wrap.replaceChildren(el('img', { src: hero.image, alt: 'תמונה מתוך הצילומים של עטי' }));
+    wrap.replaceChildren(el('img', { src: hero.image, alt: 'תמונה שצילמה עטי' }));
   } else {
     return;
   }
@@ -111,7 +116,7 @@ function renderWall(gallery) {
     const label = item.caption || '';
     let pic;
     if (item.image) {
-      const img = el('img', { src: item.image, alt: label || 'תמונה מתוך הצילומים של עטי', loading: 'lazy' });
+      const img = el('img', { src: item.image, alt: label || 'תמונה שצילמה עטי', loading: 'lazy' });
       if (item.focus) img.style.objectPosition = item.focus;
       pic = el('button', { type: 'button', className: 'polaroid-pic' }, img);
       pic.setAttribute('aria-label', `הגדלת תמונה ${label}`.trim());
@@ -210,6 +215,9 @@ function initMarquee() {
 }
 
 /* ---------------- כפתור הצילום בראש הדף ---------------- */
+/* כשיש תמונות אמיתיות, הן עוברות במסך והמצלמה מצלמת אותן אחת אחת */
+const heroCam = { slides: [], flash: () => {}, addSnap: () => {}, shoot: () => {} };
+
 function initShutter() {
   const shots = [
     { art: 'bouquet', bg: '#EBD3C9', caption: 'איזה זר!' },
@@ -220,22 +228,76 @@ function initShutter() {
   ];
   const snaps = document.getElementById('snaps');
   const flash = document.getElementById('flash');
+  const button = document.getElementById('shutter');
   let count = 0;
 
-  document.getElementById('shutter').addEventListener('click', () => {
+  heroCam.flash = () => {
     flash.classList.remove('go');
+    button.classList.remove('press');
     void flash.offsetWidth;
     flash.classList.add('go');
+    button.classList.add('press');
+  };
 
-    const shot = shots[count % shots.length];
-    const picture = art(shot.art);
-    picture.style.setProperty('--bg', shot.bg);
-    const snap = el('div', { className: 'snap' }, picture, el('p', { textContent: shot.caption }));
+  heroCam.addSnap = (picture, caption) => {
+    const snap = el('div', { className: 'snap' }, picture, el('p', { textContent: caption }));
     snap.style.rotate = `${[-8, 6, -3, 9, -5][count % 5]}deg`;
     snaps.append(snap);
     if (snaps.children.length > 4) snaps.firstElementChild.remove();
     count++;
+  };
+
+  button.addEventListener('click', () => {
+    if (heroCam.slides.length) {
+      heroCam.shoot();
+      return;
+    }
+    heroCam.flash();
+    const shot = shots[count % shots.length];
+    const picture = art(shot.art);
+    picture.style.setProperty('--bg', shot.bg);
+    heroCam.addSnap(picture, shot.caption);
   });
+}
+
+function startHeroSlideshow(wrap, photos) {
+  const slides = photos.map((photo) => {
+    const img = el('img', { src: photo.image, alt: 'תמונה שצילמה עטי', className: 'slide', draggable: false });
+    if (photo.focus) img.style.objectPosition = photo.focus;
+    return img;
+  });
+  wrap.replaceChildren(...slides);
+  slides[0].classList.add('on');
+  document.getElementById('screen-credit').hidden = false;
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let index = 0;
+  let timer = 0;
+
+  const schedule = () => {
+    clearTimeout(timer);
+    if (reduceMotion || slides.length < 2) return;
+    // לא מצלמים כשהלשונית ברקע
+    timer = setTimeout(() => (document.hidden ? schedule() : heroCam.shoot()), 3400);
+  };
+  const next = () => {
+    slides[index].classList.remove('on');
+    index = (index + 1) % slides.length;
+    slides[index].classList.add('on');
+    schedule();
+  };
+
+  heroCam.slides = slides;
+  heroCam.shoot = () => {
+    clearTimeout(timer);
+    heroCam.flash();
+    const current = slides[index];
+    const picture = el('img', { src: current.src, alt: '' });
+    picture.style.objectPosition = current.style.objectPosition;
+    heroCam.addSnap(picture, 'צילום: עטי');
+    timer = setTimeout(next, 900);
+  };
+  schedule();
 }
 
 function initTimecode() {
