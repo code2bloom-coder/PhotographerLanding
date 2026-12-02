@@ -5,13 +5,13 @@
   },
   "gallery": [
     { "image": "/assets/images/uploads/hat.jpg", "caption": "מבט אל המים", "focus": "22% 40%" },
-    { "image": "/assets/images/uploads/candles.jpg", "caption": "אור קטן", "focus": "42% 50%" },
+    { "image": "/assets/images/uploads/candles.jpg", "caption": "אור קטן", "focus": "42% 50%", "skipHero": true },
     { "image": "/assets/images/uploads/flowers.jpg", "caption": "פינה שקטה", "focus": "50% 80%" },
     { "image": "/assets/images/uploads/macarons.jpg", "caption": "מתוק", "focus": "38% 55%" },
     { "image": "/assets/images/uploads/fountain.jpg", "caption": "טיפות של חג", "focus": "50% 50%" },
-    { "image": "/assets/images/uploads/menorah.jpg", "caption": "זהב", "focus": "50% 40%" },
-    { "image": "/assets/images/uploads/ibex.jpg", "caption": "הולכים יחד", "focus": "30% 45%" },
-    { "image": "/assets/images/uploads/olives.jpg", "caption": "צבעים של שוק", "focus": "45% 65%" }
+    { "image": "/assets/images/uploads/menorah.jpg", "caption": "זהב", "focus": "50% 40%", "skipHero": true },
+    { "image": "/assets/images/uploads/ibex.jpg", "caption": "הולכים יחד", "focus": "30% 45%", "skipHero": true },
+    { "image": "/assets/images/uploads/olives.jpg", "caption": "צבעים של שוק", "focus": "45% 65%", "skipHero": true }
   ],
   "clips": [],
   "about": {

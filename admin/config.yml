@@ -39,6 +39,7 @@ collections:
               - { label: "תמונה", name: "image", widget: "image" }
               - { label: "כיתוב קצר בכתב יד (לא חובה)", name: "caption", widget: "string", required: false }
               - { label: "איזה חלק מהתמונה יוצג בקיר, למשל '30% 50%' (שמאל-ימין, למעלה-למטה). לא חובה", name: "focus", widget: "string", required: false }
+              - { label: "לא להציג את התמונה במסך המצלמה בראש הדף (תישאר בקיר)", name: "skipHero", widget: "boolean", default: false, required: false }
 
           - label: "קליפים לצפייה"
             name: "clips"

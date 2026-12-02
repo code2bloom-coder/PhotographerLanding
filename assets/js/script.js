@@ -88,7 +88,10 @@ async function loadSiteContent() {
 
 function renderHeroMedia(hero, gallery) {
   const wrap = document.getElementById('hero-media');
-  const photos = gallery.filter((item) => item && item.image);
+  const all = gallery.filter((item) => item && item.image);
+  // תמונות שסומנו "לא להציג בראש הדף" נשארות רק בקיר התמונות
+  const chosen = all.filter((item) => !item.skipHero);
+  const photos = chosen.length ? chosen : all;
   if (hero.video) {
     const video = el('video', { src: hero.video, autoplay: true, muted: true, loop: true, playsInline: true });
     if (hero.image) video.poster = hero.image;
