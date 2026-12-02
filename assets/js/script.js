@@ -6,8 +6,6 @@
    מפתח הגישה מיועד להופיע בקוד האתר ואינו סוד. הוא קובע לאיזה מייל ההודעות מגיעות */
 const EMAIL = '0527157876eti@gmail.com';
 const PHONE = '052-715-7876';
-/* ראשית שולחים ל-Worker שלנו (Cloudflare + Resend). אם זה נכשל, מנסים את Web3Forms, ואחריו מציעים מייל ידני */
-const CONTACT_URL = 'https://ati-contact.codebloom.co.il';
 const SEND_URL = 'https://api.web3forms.com/submit';
 const ACCESS_KEY = '7e4798fe-26a7-462d-bbd2-ef2518a77941';
 
@@ -452,51 +450,35 @@ function initContactForm() {
     if (value('message')) details['הודעה'] = value('message');
     if (clipSummary && value('type') === 'קליפ בת מצווה') details['הקליפ שנבנה באתר'] = clipSummary;
 
-    const botcheck = field('botcheck').checked;
-    const email = value('email'); // כך "השב" במייל חוזר לשולחת
-    const attempts = [
-      { url: CONTACT_URL, body: { subject, email, botcheck, fields: details } },
-      { url: SEND_URL, body: { access_key: ACCESS_KEY, subject, from_name: 'האתר של עטי גלזר', botcheck, ...details, ...(email ? { email } : {}) } },
-    ];
+    const payload = { access_key: ACCESS_KEY, subject, from_name: 'האתר של עטי גלזר', botcheck: field('botcheck').checked, ...details };
+    if (value('email')) payload.email = value('email'); // כך "השב" במייל חוזר לשולחת
 
     error.textContent = '';
     success.hidden = true;
     button.disabled = true;
     buttonLabel.textContent = 'שולחת...';
 
-    const post = async ({ url, body }) => {
-      const abort = new AbortController();
-      const timer = setTimeout(() => abort.abort(), 15000);
-      try {
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify(body),
-          signal: abort.signal,
-        });
-        const answer = await res.json();
-        return res.ok && answer.success === true;
-      } catch (err) {
-        return false;
-      } finally {
-        clearTimeout(timer);
-      }
-    };
-
-    let sent = false;
-    for (const attempt of attempts) {
-      if (await post(attempt)) { sent = true; break; }
-    }
-
-    if (sent) {
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 25000);
+    try {
+      const res = await fetch(SEND_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload),
+        signal: abort.signal,
+      });
+      const answer = await res.json();
+      if (!res.ok || answer.success !== true) throw new Error('send failed');
       form.reset();
       field('type').dispatchEvent(new Event('change')); // מסנכרן את תצוגת הקליפ המצורף
       success.hidden = false;
-    } else {
+    } catch (err) {
       showFallback(subject, Object.entries(details).map(([k, v]) => `${k}: ${v}`).join('\n'));
+    } finally {
+      clearTimeout(timer);
+      button.disabled = false;
+      buttonLabel.textContent = 'לשליחה לעטי';
     }
-    button.disabled = false;
-    buttonLabel.textContent = 'לשליחה לעטי';
   });
 }
 
